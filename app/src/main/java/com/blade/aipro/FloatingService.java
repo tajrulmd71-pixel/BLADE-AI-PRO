@@ -1,0 +1,101 @@
+package com.blade.aipro;
+
+import android.app.Service;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.PixelFormat;
+import android.os.IBinder;
+import android.view.Gravity;
+import android.view.WindowManager;
+import android.view.WindowManager.LayoutParams;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+public class FloatingService extends Service {
+
+    private WindowManager wm;
+    private View panel;
+    private TextView result;
+    private int small = 0, big = 0;
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+
+        wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(18, 18, 18, 18);
+        box.setBackgroundColor(Color.DKGRAY);
+
+        TextView title = new TextView(this);
+        title.setText("BLADE AI PRO");
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(20);
+
+        EditText number = new EditText(this);
+        number.setHint("Enter digit 0-9");
+        number.setInputType(2);
+
+        Button add = new Button(this);
+        add.setText("ANALYZE");
+
+        result = new TextView(this);
+        result.setTextColor(Color.WHITE);
+        result.setText("Small: 0 | Big: 0");
+
+        Button hide = new Button(this);
+        hide.setText("CLOSE");
+
+        box.addView(title);
+        box.addView(number);
+        box.addView(add);
+        box.addView(result);
+        box.addView(hide);
+
+        add.setOnClickListener(v -> {
+            String s = number.getText().toString();
+            if (s.length() == 1) {
+                int n = Integer.parseInt(s);
+                if (n >= 0 && n <= 9) {
+                    if (n <= 4) small++;
+                    else big++;
+                    result.setText("Small: " + small + " | Big: " + big);
+                    number.setText("");
+                }
+            }
+        });
+
+        hide.setOnClickListener(v -> stopSelf());
+
+        LayoutParams params = new LayoutParams(
+            300,
+            LayoutParams.WRAP_CONTENT,
+            LayoutParams.TYPE_APPLICATION_OVERLAY,
+            LayoutParams.FLAG_NOT_FOCUSABLE,
+            PixelFormat.TRANSLUCENT
+        );
+
+        params.gravity = Gravity.TOP | Gravity.RIGHT;
+        params.x = 20;
+        params.y = 200;
+
+        panel = box;
+        wm.addView(panel, params);
+    }
+
+    @Override
+    public void onDestroy() {
+        if (panel != null) wm.removeView(panel);
+        super.onDestroy();
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+}
